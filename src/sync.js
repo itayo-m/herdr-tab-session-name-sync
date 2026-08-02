@@ -3,7 +3,7 @@
 const config = require('./config');
 const herdr = require('./herdr');
 const state = require('./state');
-const { iconForPane, labelForPane } = require('./naming');
+const { displayLabelFor, iconForPane, labelForPane } = require('./naming');
 
 function log(cfg, message) {
   if (cfg.debug) process.stdout.write(`copilot.session-tabs: ${message}\n`);
@@ -76,6 +76,11 @@ function syncPanes(cfg, panes, tabsById, store) {
     const icon = iconForPane(pane, cfg);
     if (!label) continue;
 
+    // One token cannot be split by Herdr's " · ", so inlining the icon is the
+    // only way to render "icon name" without a separator between them.
+    const displayLabel = displayLabelFor(label, icon, cfg);
+    const reportedIcon = cfg.inlineIcon ? null : icon;
+
     // A pane label is empty until somebody sets one, so "empty or ours" is the
     // whole test for "safe to write".
     if (cfg.namePanes && currentLabel !== label) {
@@ -101,11 +106,11 @@ function syncPanes(cfg, panes, tabsById, store) {
     }
 
     // display_agent is plugin-owned metadata, so no manual-rename guard here.
-    if (cfg.setDisplayAgent && (currentAgent !== label || !entry || entry.icon !== icon)) {
+    if (cfg.setDisplayAgent && (currentAgent !== displayLabel || !entry || entry.icon !== reportedIcon)) {
       try {
-        herdr.setDisplayAgent(pane.pane_id, label, pane.agent, icon);
+        herdr.setDisplayAgent(pane.pane_id, displayLabel, pane.agent, reportedIcon);
         dirty = true;
-        log(cfg, `display-agent ${pane.pane_id} -> "${label}"`);
+        log(cfg, `display-agent ${pane.pane_id} -> "${displayLabel}"`);
       } catch (err) {
         if (!ignorableTarget(err)) throw err;
       }
@@ -113,8 +118,8 @@ function syncPanes(cfg, panes, tabsById, store) {
 
     const next = {
       label: cfg.namePanes ? label : entry && entry.label,
-      displayAgent: cfg.setDisplayAgent ? label : entry && entry.displayAgent,
-      icon: cfg.setDisplayAgent ? icon : entry && entry.icon,
+      displayAgent: cfg.setDisplayAgent ? displayLabel : entry && entry.displayAgent,
+      icon: cfg.setDisplayAgent ? reportedIcon : entry && entry.icon,
       at: Date.now(),
     };
     if (

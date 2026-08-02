@@ -33,6 +33,12 @@ const DEFAULTS = {
     opencode: '\u25a3',
   },
 
+  // Herdr joins two sidebar tokens with " · ", so ["$harness_icon", "agent"]
+  // reads "icon · name". Set this to fold the icon into the display agent
+  // instead, which renders as one token: "icon name". The $harness_icon token
+  // is left empty in that case so the mark never shows up twice.
+  inlineIcon: false,
+
   // Applied to the terminal title to recover the bare session name.
   stripPatterns: [
     '\\s*[-\u2013\u2014]\\s*GitHub\\s+Copilot\\s*$',
