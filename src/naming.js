@@ -17,10 +17,10 @@ function truncate(value, maxLength, ellipsis) {
   return `${chars.slice(0, keep).join('').trimEnd()}${ellipsis || ''}`;
 }
 
-// Copilot CLI publishes the session name as the OSC terminal title
-// ("<session name> - GitHub Copilot"), which Herdr surfaces on the pane. The
-// pane `title` field is a screen-scraped fallback and can hold the raw prompt,
-// so it is only used when the terminal title has nothing usable.
+// Supported agents publish their session names as OSC terminal titles, which
+// Herdr surfaces on the pane. The pane `title` field is a screen-scraped
+// fallback and can hold the raw prompt, so it is only used when the terminal
+// title has nothing usable.
 function sessionNameFromPane(pane, config) {
   const candidates = [pane.terminal_title_stripped, pane.terminal_title];
   if (config.fallbackToPaneTitle) candidates.push(pane.title);
@@ -74,4 +74,17 @@ function labelForPane(pane, tab, config, templateOverride) {
   );
 }
 
-module.exports = { sanitize, truncate, sessionNameFromPane, labelForPane, render, basename };
+function iconForPane(pane, config) {
+  const agent = String(pane.agent || '').toLowerCase();
+  return sanitize(config.agentIcons && config.agentIcons[agent]);
+}
+
+module.exports = {
+  sanitize,
+  truncate,
+  sessionNameFromPane,
+  labelForPane,
+  iconForPane,
+  render,
+  basename,
+};

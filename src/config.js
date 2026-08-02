@@ -4,11 +4,18 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const CONFIG_VERSION = 2;
+const LEGACY_DEFAULTS = {
+  agents: ['copilot'],
+  stripPatterns: ['\\s*[-\u2013\u2014]\\s*GitHub\\s+Copilot\\s*$'],
+  ignoreTitles: ['^\\s*$', '^GitHub\\s+Copilot$', '^copilot$', '^\\s*[-\u2013\u2014]\\s*$'],
+};
+
 const DEFAULTS = {
   enabled: true,
 
   // Which detected agent kinds this plugin manages.
-  agents: ['copilot'],
+  agents: ['copilot', 'opencode'],
 
   // What gets renamed: "tab", "workspace", or "both".
   target: 'tab',
@@ -17,16 +24,31 @@ const DEFAULTS = {
   // This is what makes two agents in one split tab distinguishable.
   namePanes: true,
 
-  // Replaces the "copilot" text on the agent sidebar row with the session name.
+  // Replaces the agent kind on the sidebar row with the session name.
   setDisplayAgent: true,
 
+  // Reported as the $harness_icon sidebar token when display-agent naming is enabled.
+  agentIcons: {
+    copilot: '\uec1e',
+    opencode: '\u25a3',
+  },
+
   // Applied to the terminal title to recover the bare session name.
-  stripPatterns: ['\\s*[-\u2013\u2014]\\s*GitHub\\s+Copilot\\s*$'],
+  stripPatterns: [
+    '\\s*[-\u2013\u2014]\\s*GitHub\\s+Copilot\\s*$',
+    '^OC\\s*\\|\\s*',
+  ],
 
   // Titles that are not real session names yet.
-  ignoreTitles: ['^\\s*$', '^GitHub\\s+Copilot$', '^copilot$', '^\\s*[-\u2013\u2014]\\s*$'],
+  ignoreTitles: [
+    '^\\s*$',
+    '^GitHub\\s+Copilot$',
+    '^copilot$',
+    '^OpenCode$',
+    '^\\s*[-\u2013\u2014]\\s*$',
+  ],
 
-  // Before Copilot names a session, fall back to Herdr's screen-scraped pane
+  // Before an agent names a session, fall back to Herdr's screen-scraped pane
   // title (usually the current prompt) instead of leaving the tab number.
   fallbackToPaneTitle: true,
 
@@ -42,7 +64,7 @@ const DEFAULTS = {
   // Never overwrite a label a human chose.
   respectManualRenames: true,
 
-  // Put the default numeric label back when Copilot leaves the tab.
+  // Put the default numeric label back when the managed agent leaves the tab.
   restoreOnExit: true,
 
   // Poll interval for `src/watch.js` only; events drive the normal flow.
@@ -64,14 +86,20 @@ const configPath = () => path.join(configDir(), 'config.json');
 function load() {
   const file = configPath();
   let user = {};
+  let loaded = false;
 
   try {
     user = JSON.parse(fs.readFileSync(file, 'utf8'));
+    loaded = true;
   } catch (err) {
     if (err.code === 'ENOENT') {
       try {
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, `${JSON.stringify(DEFAULTS, null, 2)}\n`, 'utf8');
+        fs.writeFileSync(
+          file,
+          `${JSON.stringify({ ...DEFAULTS, configVersion: CONFIG_VERSION }, null, 2)}\n`,
+          'utf8'
+        );
       } catch {
         /* config seeding is best effort */
       }
@@ -80,16 +108,55 @@ function load() {
     }
   }
 
+  const migration = migrateConfig(user);
+  user = migration.user;
+  if (loaded && migration.migrated) {
+    try {
+      fs.writeFileSync(file, `${JSON.stringify(user, null, 2)}\n`, 'utf8');
+    } catch (err) {
+      process.stderr.write(`copilot.session-tabs: could not migrate config at ${file}: ${err.message}\n`);
+    }
+  }
+
   const merged = { ...DEFAULTS, ...user };
   merged.agents = (Array.isArray(merged.agents) ? merged.agents : DEFAULTS.agents).map((a) =>
     String(a).toLowerCase()
   );
+  merged.agentIcons =
+    merged.agentIcons && typeof merged.agentIcons === 'object' && !Array.isArray(merged.agentIcons)
+      ? merged.agentIcons
+      : DEFAULTS.agentIcons;
   merged.stripRegexes = compile(merged.stripPatterns, DEFAULTS.stripPatterns);
   merged.ignoreRegexes = compile(merged.ignoreTitles, DEFAULTS.ignoreTitles);
   merged.maxLength = clampInt(merged.maxLength, 4, 80, DEFAULTS.maxLength);
   merged.watchIntervalMs = clampInt(merged.watchIntervalMs, 250, 60000, DEFAULTS.watchIntervalMs);
   if (!['tab', 'workspace', 'both'].includes(merged.target)) merged.target = DEFAULTS.target;
   return merged;
+}
+
+function migrateConfig(user) {
+  const current = user && typeof user === 'object' && !Array.isArray(user) ? user : {};
+  if (Number(current.configVersion) >= CONFIG_VERSION) {
+    return { user: current, migrated: false };
+  }
+
+  const next = { ...current, configVersion: CONFIG_VERSION };
+  if (sameArray(current.agents, LEGACY_DEFAULTS.agents)) next.agents = DEFAULTS.agents;
+  if (sameArray(current.stripPatterns, LEGACY_DEFAULTS.stripPatterns)) {
+    next.stripPatterns = DEFAULTS.stripPatterns;
+  }
+  if (sameArray(current.ignoreTitles, LEGACY_DEFAULTS.ignoreTitles)) {
+    next.ignoreTitles = DEFAULTS.ignoreTitles;
+  }
+  return { user: next, migrated: true };
+}
+
+function sameArray(left, right) {
+  return (
+    Array.isArray(left) &&
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
 }
 
 function compile(patterns, fallback) {
@@ -111,4 +178,4 @@ function clampInt(value, min, max, fallback) {
   return Math.min(max, Math.max(min, n));
 }
 
-module.exports = { DEFAULTS, load, configDir, stateDir, configPath };
+module.exports = { DEFAULTS, load, migrateConfig, configDir, stateDir, configPath };

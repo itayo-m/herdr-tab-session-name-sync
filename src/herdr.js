@@ -90,14 +90,25 @@ const SOURCE = 'copilot.session-tabs';
 
 // `--agent` scopes the metadata to the detected agent, so Herdr drops it by
 // itself if a different agent (or a plain shell) takes over the terminal.
-function setDisplayAgent(paneId, label, agent) {
+function setDisplayAgent(paneId, label, agent, icon) {
   const args = ['pane', 'report-metadata', paneId, '--source', SOURCE, '--display-agent', label];
   if (agent) args.push('--agent', agent);
+  if (icon) args.push('--token', `harness_icon=${icon}`);
+  else args.push('--clear-token', 'harness_icon');
   return run(args);
 }
 
 const clearDisplayAgent = (paneId) =>
-  run(['pane', 'report-metadata', paneId, '--source', SOURCE, '--clear-display-agent']);
+  run([
+    'pane',
+    'report-metadata',
+    paneId,
+    '--source',
+    SOURCE,
+    '--clear-display-agent',
+    '--clear-token',
+    'harness_icon',
+  ]);
 
 module.exports = {
   run,
