@@ -36,6 +36,18 @@ rows = [
 ]
 ```
 
+Herdr joins two adjacent tokens with ` · `, so the row above reads `icon · name`. Set
+`inlineIcon` to fold the mark into the session name instead and drop `$harness_icon` from
+the row — one token renders as `icon name`, with no separator:
+
+```toml
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", { token = "agent", bold = true, dim = false }],
+  [{ token = "workspace", bold = false }],
+]
+```
+
 ## How it works
 
 Copilot CLI publishes `<session name> - GitHub Copilot` as its terminal title, while OpenCode
@@ -106,6 +118,7 @@ and is created with defaults on first run.
 | `namePanes` | `true` | Give each pane its own session name (`herdr pane rename`). |
 | `setDisplayAgent` | `true` | Replace the agent kind on the agent row with the session name. |
 | `agentIcons` | Copilot and OpenCode marks | Values reported through the `$harness_icon` sidebar token. |
+| `inlineIcon` | `false` | Fold the harness mark into `display_agent` so the sidebar shows `icon name` as one token, with no ` · ` between them. Leaves `$harness_icon` empty. |
 | `template` | `"{name}"` | Tokens: `{name}` `{agent}` `{status}` `{dir}` `{cwd}` `{number}` `{workspace}`. |
 | `paneTemplate` | `null` | Template for pane/agent names. Falls back to `template`. |
 | `maxLength` | `40` | Label cap (4–80), truncated with `ellipsis`. |

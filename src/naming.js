@@ -79,12 +79,22 @@ function iconForPane(pane, config) {
   return sanitize(config.agentIcons && config.agentIcons[agent]);
 }
 
+/**
+ * Herdr joins two adjacent sidebar tokens with " · ", so a `$harness_icon`
+ * token next to `agent` reads "icon · name". Folding the icon into the display
+ * agent keeps both in a single token, which renders as "icon name".
+ */
+function displayLabelFor(label, icon, config) {
+  return config.inlineIcon && icon ? `${icon} ${label}` : label;
+}
+
 module.exports = {
   sanitize,
   truncate,
   sessionNameFromPane,
   labelForPane,
   iconForPane,
+  displayLabelFor,
   render,
   basename,
 };

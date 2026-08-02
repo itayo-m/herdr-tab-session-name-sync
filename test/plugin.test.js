@@ -8,6 +8,7 @@ const {
   sessionNameFromPane,
   labelForPane,
   iconForPane,
+  displayLabelFor,
   basename,
   sanitize,
 } = require('../src/naming');
@@ -63,6 +64,18 @@ test('managed agents expose harness icons for sidebar rows', () => {
   assert.equal(iconForPane({ agent: 'copilot' }, c), '\uec1e');
   assert.equal(iconForPane({ agent: 'opencode' }, c), '\u25a3');
   assert.equal(iconForPane({ agent: 'claude' }, c), '');
+});
+
+test('inlineIcon folds the harness mark into the display agent', () => {
+  const off = cfg();
+  const on = cfg({ inlineIcon: true });
+
+  // Default keeps the icon in its own $harness_icon token.
+  assert.equal(displayLabelFor('Fix Login', '\uec1e', off), 'Fix Login');
+  // Enabled renders as one token, so Herdr inserts no " · " between them.
+  assert.equal(displayLabelFor('Fix Login', '\uec1e', on), '\uec1e Fix Login');
+  // An agent with no configured mark must not gain a leading space.
+  assert.equal(displayLabelFor('Fix Login', '', on), 'Fix Login');
 });
 
 test('legacy generated config is migrated to OpenCode defaults', () => {
