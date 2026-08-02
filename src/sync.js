@@ -3,7 +3,7 @@
 const config = require('./config');
 const herdr = require('./herdr');
 const state = require('./state');
-const { labelForPane } = require('./naming');
+const { iconForPane, labelForPane } = require('./naming');
 
 function log(cfg, message) {
   if (cfg.debug) process.stdout.write(`copilot.session-tabs: ${message}\n`);
@@ -61,7 +61,7 @@ function ignorableTarget(err) {
 
 /**
  * Every managed pane gets the name of the session running *in that pane*.
- * This is deliberately independent of focus: two Copilot sessions split into
+ * This is deliberately independent of focus: two agent sessions split into
  * one tab must stay individually identifiable in the agent sidebar.
  */
 function syncPanes(cfg, panes, tabsById, store) {
@@ -73,6 +73,7 @@ function syncPanes(cfg, panes, tabsById, store) {
     const currentLabel = (pane.label || '').trim();
     const currentAgent = (pane.display_agent || '').trim();
     const label = labelForPane(pane, tabsById.get(pane.tab_id), cfg, cfg.paneTemplate);
+    const icon = iconForPane(pane, cfg);
     if (!label) continue;
 
     // A pane label is empty until somebody sets one, so "empty or ours" is the
@@ -100,9 +101,9 @@ function syncPanes(cfg, panes, tabsById, store) {
     }
 
     // display_agent is plugin-owned metadata, so no manual-rename guard here.
-    if (cfg.setDisplayAgent && currentAgent !== label) {
+    if (cfg.setDisplayAgent && (currentAgent !== label || !entry || entry.icon !== icon)) {
       try {
-        herdr.setDisplayAgent(pane.pane_id, label, pane.agent);
+        herdr.setDisplayAgent(pane.pane_id, label, pane.agent, icon);
         dirty = true;
         log(cfg, `display-agent ${pane.pane_id} -> "${label}"`);
       } catch (err) {
@@ -113,9 +114,15 @@ function syncPanes(cfg, panes, tabsById, store) {
     const next = {
       label: cfg.namePanes ? label : entry && entry.label,
       displayAgent: cfg.setDisplayAgent ? label : entry && entry.displayAgent,
+      icon: cfg.setDisplayAgent ? icon : entry && entry.icon,
       at: Date.now(),
     };
-    if (!entry || entry.label !== next.label || entry.displayAgent !== next.displayAgent) {
+    if (
+      !entry ||
+      entry.label !== next.label ||
+      entry.displayAgent !== next.displayAgent ||
+      entry.icon !== next.icon
+    ) {
       store.panes[pane.pane_id] = next;
       dirty = true;
     }
@@ -139,7 +146,7 @@ function reapPanes(cfg, panesById, managedIds, store) {
           herdr.clearPaneName(paneId);
           log(cfg, `cleared pane name on ${paneId}`);
         }
-        if (entry.displayAgent) herdr.clearDisplayAgent(paneId);
+        if (entry.displayAgent || entry.icon) herdr.clearDisplayAgent(paneId);
       } catch (err) {
         if (!ignorableTarget(err)) throw err;
       }

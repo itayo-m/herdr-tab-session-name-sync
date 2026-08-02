@@ -4,8 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 const { pickPane } = require('../src/sync');
-const { sessionNameFromPane, labelForPane, basename, sanitize } = require('../src/naming');
-const { DEFAULTS } = require('../src/config');
+const {
+  sessionNameFromPane,
+  labelForPane,
+  iconForPane,
+  basename,
+  sanitize,
+} = require('../src/naming');
+const { DEFAULTS, migrateConfig } = require('../src/config');
 
 // Build a config the way config.load() would, without touching the real
 // config file on the machine running the tests.
@@ -33,10 +39,57 @@ test('session name is taken from the terminal title', () => {
   );
 });
 
+test('OpenCode session name is taken from the terminal title', () => {
+  const c = cfg();
+  assert.equal(
+    sessionNameFromPane({ agent: 'opencode', terminal_title_stripped: 'OC | Itay-test' }, c),
+    'Itay-test'
+  );
+});
+
 test('placeholder titles are not treated as session names', () => {
   const c = cfg({ fallbackToPaneTitle: false });
   assert.equal(sessionNameFromPane({ terminal_title_stripped: 'GitHub Copilot' }, c), null);
+  assert.equal(sessionNameFromPane({ terminal_title_stripped: 'OpenCode' }, c), null);
   assert.equal(sessionNameFromPane({ terminal_title_stripped: '' }, c), null);
+});
+
+test('Copilot and OpenCode are managed by default', () => {
+  assert.deepEqual(DEFAULTS.agents, ['copilot', 'opencode']);
+});
+
+test('managed agents expose harness icons for sidebar rows', () => {
+  const c = cfg();
+  assert.equal(iconForPane({ agent: 'copilot' }, c), '\uec1e');
+  assert.equal(iconForPane({ agent: 'opencode' }, c), '\u25a3');
+  assert.equal(iconForPane({ agent: 'claude' }, c), '');
+});
+
+test('legacy generated config is migrated to OpenCode defaults', () => {
+  const result = migrateConfig({
+    agents: ['copilot'],
+    stripPatterns: ['\\s*[-\u2013\u2014]\\s*GitHub\\s+Copilot\\s*$'],
+    ignoreTitles: ['^\\s*$', '^GitHub\\s+Copilot$', '^copilot$', '^\\s*[-\u2013\u2014]\\s*$'],
+  });
+
+  assert.equal(result.migrated, true);
+  assert.deepEqual(result.user.agents, DEFAULTS.agents);
+  assert.deepEqual(result.user.stripPatterns, DEFAULTS.stripPatterns);
+  assert.deepEqual(result.user.ignoreTitles, DEFAULTS.ignoreTitles);
+});
+
+test('config migration preserves customized agent and title settings', () => {
+  const custom = {
+    agents: ['copilot', 'claude'],
+    stripPatterns: ['custom'],
+    ignoreTitles: ['ignored'],
+  };
+  const result = migrateConfig(custom);
+
+  assert.equal(result.migrated, true);
+  assert.deepEqual(result.user.agents, custom.agents);
+  assert.deepEqual(result.user.stripPatterns, custom.stripPatterns);
+  assert.deepEqual(result.user.ignoreTitles, custom.ignoreTitles);
 });
 
 test('control characters are stripped and whitespace collapsed', () => {
