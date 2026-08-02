@@ -45,17 +45,18 @@ Copilot only names a session after the first turn, which is exactly when
 ## Install
 
 ```sh
-herdr plugin install <owner>/herdr-plugin-copilot-session-tabs
+herdr plugin install itayo-m/herdr-tab-session-name-sync
 ```
 
 Local development:
 
 ```sh
-git clone <repo> herdr-plugin-copilot-session-tabs
-herdr plugin link ./herdr-plugin-copilot-session-tabs
+git clone https://github.com/itayo-m/herdr-tab-session-name-sync.git
+herdr plugin link ./herdr-tab-session-name-sync
 ```
 
-Requires Herdr `0.7.0+` and `node` on `PATH`.
+Requires Herdr `0.7.5+` and `node` on `PATH`. The plugin registers itself under the id
+`copilot.session-tabs`, which is what the `herdr plugin` subcommands below expect.
 
 ## Actions
 

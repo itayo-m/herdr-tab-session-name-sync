@@ -1,8 +1,10 @@
 id = "copilot.session-tabs"
 name = "Copilot Session Tabs"
-version = "0.1.0"
-min_herdr_version = "0.7.0"
-description = "Renames Herdr tabs to the GitHub Copilot CLI session name"
+version = "0.1.1"
+# `[[startup]]` hooks require Herdr 0.7.5, and `pane report-metadata
+# --display-agent` requires 0.7.1. The higher of the two is the real floor.
+min_herdr_version = "0.7.5"
+description = "Names Herdr panes, agents and tabs after the GitHub Copilot CLI session"
 platforms = ["linux", "macos", "windows"]
 
 # Re-apply names after a server start or live handoff.
