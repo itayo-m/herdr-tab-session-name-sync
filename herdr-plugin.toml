@@ -1,0 +1,84 @@
+id = "copilot.session-tabs"
+name = "Copilot Session Tabs"
+version = "0.1.0"
+min_herdr_version = "0.7.0"
+description = "Renames Herdr tabs to the GitHub Copilot CLI session name"
+platforms = ["linux", "macos", "windows"]
+
+# Re-apply names after a server start or live handoff.
+[[startup]]
+command = ["node", "src/sync.js"]
+
+# Copilot picks a session name shortly after the first turn, so the agent
+# lifecycle events are the ones that actually carry a new name.
+[[events]]
+id = "agent-detected"
+on = "pane.agent_detected"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "agent-status"
+on = "pane.agent_status_changed"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "pane-focused"
+on = "pane.focused"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "tab-focused"
+on = "tab.focused"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "pane-created"
+on = "pane.created"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "pane-moved"
+on = "pane.moved"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "pane-exited"
+on = "pane.exited"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "pane-closed"
+on = "pane.closed"
+command = ["node", "src/sync.js"]
+
+[[events]]
+id = "tab-closed"
+on = "tab.closed"
+command = ["node", "src/sync.js"]
+
+[[actions]]
+id = "sync"
+title = "Copilot Session Tabs: sync now"
+command = ["node", "src/sync.js"]
+
+[[actions]]
+id = "reset"
+title = "Copilot Session Tabs: restore default tab names"
+command = ["node", "src/reset.js"]
+
+[[actions]]
+id = "adopt"
+title = "Copilot Session Tabs: adopt the focused tab"
+command = ["node", "src/adopt.js"]
+
+[[actions]]
+id = "config"
+title = "Copilot Session Tabs: show config path"
+command = ["node", "src/print-config.js"]
+
+# Optional foreground poller for people who want sub-second updates.
+[[panes]]
+id = "watch"
+title = "Copilot Session Tabs: watch"
+placement = "popup"
+command = ["node", "src/watch.js"]

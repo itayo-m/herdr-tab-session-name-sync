@@ -1,0 +1,16 @@
+{
+  "name": "herdr-plugin-copilot-session-tabs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Herdr plugin that renames tabs to the GitHub Copilot CLI session name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/plugin.test.js",
+    "sync": "node src/sync.js",
+    "reset": "node src/reset.js",
+    "watch": "node src/watch.js"
+  }
+}
