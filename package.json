@@ -1,8 +1,8 @@
 {
   "name": "herdr-plugin-copilot-session-tabs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
-  "description": "Herdr plugin that renames tabs to the GitHub Copilot CLI session name",
+  "description": "Herdr plugin that names panes, agents and tabs after the GitHub Copilot CLI session",
   "license": "MIT",
   "engines": {
     "node": ">=18"
